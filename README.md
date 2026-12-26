@@ -24,12 +24,15 @@ Query -> follow-up rewrite -> BM25 + dense -> reciprocal rank fusion -> coverage
 - Hallucination control: abstain on low word coverage, context-only prompt, temperature 0, visible sources.
 
 ## Evaluation
-`evaluate.py`: hit@5, MRR, correctness, citation accuracy, abstention accuracy. Groundedness of LLM answers
-needs a manual check against the shown sources.
+    python evaluate.py --judge
+30 questions (22 answerable, 8 that must be refused). Metrics: hit@5, MRR, precision@5, recall@5, correctness,
+citation precision, numeric groundedness, abstention and (with `--judge`) LLM-judged faithfulness.
+A chunk counts as relevant if it is from the expected file and contains the expected text, so these are approximate.
+Set `EVAL_DELAY` (seconds) if the API returns rate limit errors.
 
 ## Known limits
-- The coverage check misses near-topic questions the documents do not answer; extractive mode can then
-  quote an unrelated passage.
+- The coverage check is lexical, so some near-topic questions get through; Gemini is then the second guard.
+- Answers without valid citations are rejected, but a valid citation number does not prove the claim.
 - Source conflict: payments Section 2 pays delay compensation after T+2, while the Section 21 matrix gives
   T+5 for some transaction types.
 - PDF tables are read as plain text.
