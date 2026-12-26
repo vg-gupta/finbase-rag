@@ -1,4 +1,4 @@
-import os
+import glob, os, time
 import streamlit as st
 from rag import Index, answer
 
@@ -11,19 +11,34 @@ except Exception:
     pass  # no secrets file
 
 @st.cache_resource(show_spinner="Indexing documents...")
-def get_index():
+def get_index(signature):  # signature changes when a PDF changes, so the cache is never stale
     return Index()
 
 def show(r):
-    st.markdown(r["answer"].replace("$", "\\$"))
+    if r["notice"]:
+        st.warning(r["notice"])
+    if r["status"] == "answered":
+        st.markdown(r["answer"].replace("$", "\\$"))
+    else:
+        st.info(r["answer"])
     for s in r["sources"]:
-        with st.expander(f"[{s['n']}] {s['doc']} — {s['section']}, p. {s['page']}"):
+        with st.expander(f"[{s['id']}] {s['doc']} — {s['section']}, p. {s['page']}"):
+            for quote in s["quotes"]:
+                st.success(quote)
             st.text(s["text"])
     st.caption(f"Mode: {r['mode']}")
+    with st.expander("Technical details"):
+        st.json({"retrieval": "BM25 + " + index.backend + ", RRF", "search query": r["query"],
+                 "coverage": r["coverage"], "top similarity": r["similarity"], "seconds": r["seconds"],
+                 "chunks": [{"id": h["chunk_id"], "rrf": h["rrf"], "similarity": h["similarity"]} for h in r["hits"]]})
 
-index = get_index()
+try:
+    index = get_index(tuple((p, os.path.getmtime(p)) for p in sorted(glob.glob("data/*.pdf"))))
+except Exception:
+    st.error("The knowledge base could not be loaded. Please contact support.")
+    st.stop()
 st.title("FinBase Support Assistant")
-st.caption(f"{len(index.chunks)} chunks · retrieval: BM25 + {index.backend}")
+st.caption("Answers come from FinBase documents, with sources.")
 chat = st.session_state.setdefault("chat", [])
 if st.sidebar.button("Clear chat"):
     chat.clear()
@@ -33,7 +48,9 @@ for q, r in chat:
         show(r)
 if q := st.chat_input("Ask about accounts, cards, loans, UPI, deposits or KYC"):
     st.chat_message("user").write(q)
-    r = answer(index, q, [x for x, _ in chat])
+    start = time.time()
+    r = answer(index, q[:500], chat[-1][1]["topic"] if chat else None)
+    r["seconds"] = round(time.time() - start, 2)
     with st.chat_message("assistant"):
         show(r)
     chat.append((q, r))

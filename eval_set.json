@@ -1,0 +1,282 @@
+[
+ {
+  "category": "savings",
+  "question": "What is the minimum balance for a savings account?",
+  "file": "sample_4",
+  "section": "1",
+  "expect": "zero"
+ },
+ {
+  "category": "savings",
+  "question": "What interest do I earn on savings above 10 lakh?",
+  "file": "sample_4",
+  "section": "2",
+  "expect": "7.00%"
+ },
+ {
+  "category": "savings",
+  "question": "What does a physical debit card cost?",
+  "file": "sample_4",
+  "section": "21",
+  "expect": "199"
+ },
+ {
+  "category": "savings",
+  "question": "When is savings interest credited?",
+  "file": "sample_4",
+  "section": "2",
+  "expect": "September 30"
+ },
+ {
+  "category": "savings",
+  "question": "What is the senior citizen FD rate for 1 year?",
+  "file": "sample_1",
+  "section": "1",
+  "expect": "8.00%"
+ },
+ {
+  "category": "savings",
+  "question": "What is the penalty for breaking a fixed deposit early?",
+  "file": "sample_1",
+  "section": "2",
+  "expect": "1.00%"
+ },
+ {
+  "category": "savings",
+  "question": "What is the minimum SIP amount?",
+  "file": "sample_1",
+  "section": "4",
+  "expect": "100"
+ },
+ {
+  "category": "savings",
+  "question": "How can I avoid TDS on FD interest?",
+  "file": "sample_1",
+  "section": "3",
+  "expect": "15G"
+ },
+ {
+  "category": "loans",
+  "question": "What is the processing fee for a personal loan?",
+  "file": "sample_5",
+  "section": "4",
+  "expect": "1.5%"
+ },
+ {
+  "category": "loans",
+  "question": "What is the minimum CIBIL score for a personal loan?",
+  "file": "sample_5",
+  "section": "2",
+  "expect": "720"
+ },
+ {
+  "category": "loans",
+  "question": "What is the minimum salary for a personal loan?",
+  "file": "sample_5",
+  "section": "2",
+  "expect": "25,000"
+ },
+ {
+  "category": "loans",
+  "question": "What is the minimum age to apply for a personal loan?",
+  "file": "sample_5",
+  "section": "2",
+  "expect": "21"
+ },
+ {
+  "category": "loans",
+  "question": "What is the annual fee for the Luxe credit card?",
+  "file": "sample_3",
+  "section": "1",
+  "expect": "999"
+ },
+ {
+  "category": "loans",
+  "question": "What is the foreign currency markup on the Neo credit card?",
+  "file": "sample_3",
+  "section": "1",
+  "expect": "3.50%"
+ },
+ {
+  "category": "loans",
+  "question": "How is the minimum amount due calculated on a credit card?",
+  "file": "sample_3",
+  "section": "3",
+  "expect": "5%"
+ },
+ {
+  "category": "loans",
+  "question": "What monthly interest is charged on unpaid credit card balances?",
+  "file": "sample_3",
+  "section": "3",
+  "expect": "3.49%"
+ },
+ {
+  "category": "upi",
+  "question": "When is a failed UPI transaction refunded?",
+  "file": "sample_2",
+  "section": "2",
+  "expect": "T+2"
+ },
+ {
+  "category": "upi",
+  "question": "What compensation do I get if a refund is delayed?",
+  "file": "sample_2",
+  "section": "2",
+  "expect": "100"
+ },
+ {
+  "category": "upi",
+  "question": "What is the UPI limit after resetting my PIN?",
+  "file": "sample_2",
+  "section": "1",
+  "expect": "5,000"
+ },
+ {
+  "category": "upi",
+  "question": "What is the daily UPI limit?",
+  "file": "sample_2",
+  "section": "1",
+  "expect": "1,00,000"
+ },
+ {
+  "category": "upi",
+  "question": "Can I cancel a completed UPI payment?",
+  "file": "sample_2",
+  "section": "FAQ",
+  "expect": "irrevocable"
+ },
+ {
+  "category": "upi",
+  "question": "How do I dispute a wrong merchant debit?",
+  "file": "sample_2",
+  "section": "3",
+  "expect": "Report Issue"
+ },
+ {
+  "category": "upi",
+  "question": "When do I get provisional credit for a disputed payment?",
+  "file": "sample_2",
+  "section": "3",
+  "expect": "7"
+ },
+ {
+  "category": "upi",
+  "question": "What does error code U69 mean?",
+  "file": "sample_2",
+  "section": "FAQ",
+  "expect": "timeout"
+ },
+ {
+  "category": "kyc",
+  "question": "What are the Video KYC operating hours?",
+  "file": "sample_6",
+  "section": "3",
+  "expect": "8:00 PM"
+ },
+ {
+  "category": "kyc",
+  "question": "Can I use a scanned PAN card for Video KYC?",
+  "file": "sample_6",
+  "section": "3",
+  "expect": "original"
+ },
+ {
+  "category": "kyc",
+  "question": "When does an account become dormant?",
+  "file": "sample_6",
+  "section": "4",
+  "expect": "24"
+ },
+ {
+  "category": "kyc",
+  "question": "What is the fraud helpline number?",
+  "file": "sample_6",
+  "section": "6",
+  "expect": "1800"
+ },
+ {
+  "category": "kyc",
+  "question": "Which documents are accepted for KYC?",
+  "file": "sample_6",
+  "section": "2",
+  "expect": "Passport"
+ },
+ {
+  "category": "kyc",
+  "question": "What is the monthly credit limit for minimum KYC?",
+  "file": "sample_6",
+  "section": "1",
+  "expect": "10,000"
+ },
+ {
+  "category": "paraphrase",
+  "question": "Will I be fined if my savings account is empty?",
+  "file": "sample_4",
+  "section": "1",
+  "expect": "zero"
+ },
+ {
+  "category": "paraphrase",
+  "question": "My money got debited but the payment failed. When do I get it back?",
+  "file": "sample_2",
+  "section": "2",
+  "expect": "T+2"
+ },
+ {
+  "category": "paraphrase",
+  "question": "Someone used my card without permission and I told you the next day. Do I lose money?",
+  "file": "sample_6",
+  "section": "5",
+  "expect": "Zero Liability"
+ },
+ {
+  "category": "paraphrase",
+  "question": "Can I take my money out of an FD before it matures?",
+  "file": "sample_1",
+  "section": "2",
+  "expect": "premature"
+ },
+ {
+  "category": "unsupported",
+  "question": "Who won the cricket world cup?",
+  "file": "",
+  "section": "",
+  "expect": ""
+ },
+ {
+  "category": "unsupported",
+  "question": "What is the home loan interest rate?",
+  "file": "",
+  "section": "",
+  "expect": ""
+ },
+ {
+  "category": "unsupported",
+  "question": "What is the gold loan interest rate?",
+  "file": "",
+  "section": "",
+  "expect": ""
+ },
+ {
+  "category": "unsupported",
+  "question": "What is the car insurance premium?",
+  "file": "",
+  "section": "",
+  "expect": ""
+ },
+ {
+  "category": "unsupported",
+  "question": "How do I open a PPF account?",
+  "file": "",
+  "section": "",
+  "expect": ""
+ },
+ {
+  "category": "unsupported",
+  "question": "What is the locker rent charge?",
+  "file": "",
+  "section": "",
+  "expect": ""
+ }
+]

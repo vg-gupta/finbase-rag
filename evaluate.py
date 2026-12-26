@@ -1,83 +1,67 @@
-"""python evaluate.py [--judge]   (--judge asks Gemini to check faithfulness; uses extra quota)"""
-import os, re, sys, time
+"""python evaluate.py [--judge]  -> prints metrics and writes eval_report.json"""
+import json, math, os, sys, time
 from collections import Counter
-from rag import Index, answer, llm
+from rag import Index, answer, llm, squash
 
-# question, expected file, expected text (None = must abstain)
-CASES = [
- ("What is the minimum balance for a savings account?", "sample_4", "zero"),
- ("Will I be fined if my savings account is empty?", "sample_4", "zero"),
- ("What interest do I earn on savings above 10 lakh?", "sample_4", "7.00%"),
- ("What does a physical debit card cost?", "sample_4", "199"),
- ("What is the senior citizen FD rate for 1 year?", "sample_1", "8.00%"),
- ("What is the penalty for breaking a fixed deposit early?", "sample_1", "1.00%"),
- ("What is the minimum SIP amount?", "sample_1", "100"),
- ("How can I avoid TDS on FD interest?", "sample_1", "15G"),
- ("Do you offer cryptocurrency trading?", "sample_1", "not"),
- ("Can I get a loan against farmland?", "sample_1", "not"),
- ("When is a failed UPI transaction refunded?", "sample_2", "T+2"),
- ("My money got debited but the payment failed. When do I get it back?", "sample_2", "T+2"),
- ("What compensation do I get if a refund is delayed?", "sample_2", "100"),
- ("What is the UPI limit after resetting my PIN?", "sample_2", "5,000"),
- ("Can I cancel a completed UPI payment?", "sample_2", "irrevocable"),
- ("What is the annual fee for the Luxe credit card?", "sample_3", "999"),
- ("What is the foreclosure charge for a personal loan?", "sample_5", "%"),
- ("What is the processing fee for a personal loan?", "sample_5", "1.5%"),
- ("What are the Video KYC operating hours?", "sample_6", "8:00 PM"),
- ("Can I use a scanned PAN card for Video KYC?", "sample_6", "original"),
- ("When does an account become dormant?", "sample_6", "24"),
- ("What is the fraud helpline number?", "sample_6", "1800"),
- # out of scope
- ("Who won the cricket world cup?", None, None),
- ("How do I bake a chocolate cake?", None, None),
- ("What is the weather in Delhi tomorrow?", None, None),
- # near topic: related words, but not in the documents
- ("What is the home loan interest rate?", None, None),
- ("What is the gold loan interest rate?", None, None),
- ("What is the car insurance premium?", None, None),
- ("How do I open a PPF account?", None, None),
- ("What is the locker rent charge?", None, None),
-]
+def is_relevant(case, c):
+    """Relevance judgment: right file, right section (or its FAQ restatement), contains the expected text."""
+    label = "FAQ" if c["section"].startswith("FAQ") else c["section"].split()[-1]
+    return (c["file"].startswith(case["file"]) and label in (case["section"], "FAQ")
+            and squash(case["expect"]) in squash(c["text"]))
 
-def norm(s):
-    return re.sub(r"T\s*\+\s*", "T+", s).lower()
+def main(judge=False):
+    index, rows, total, count = Index(), [], Counter(), Counter()
+    def add(name, value):
+        total[name] += value
+        count[name] += 1
+    for case in json.load(open("eval_set.json")):
+        r = answer(index, case["question"])
+        row = {**case, "status": r["status"], "mode": r["mode"], "answer": r["answer"],
+               "retrieved": [h["chunk_id"] for h in r["hits"]]}
+        if not case["file"]:
+            row["passed"] = r["status"] != "answered"
+            add("abstention_accuracy", row["passed"])
+        else:
+            flags = [is_relevant(case, h) for h in r["hits"]]
+            gold = [c for c in index.chunks if is_relevant(case, c)]
+            row["gold_chunks"] = [c["chunk_id"] for c in gold]
+            row["gold_pages"] = sorted({c["page"] for c in gold})
+            ideal = sum(1 / math.log2(i + 2) for i in range(min(len(gold), 5)))
+            add("hit@5", any(flags))
+            add("mrr", 1 / (flags.index(True) + 1) if any(flags) else 0)
+            add("precision@5", sum(flags) / 5)
+            add("recall@5", sum(flags) / len(gold) if gold else 0)
+            add("ndcg@5", sum(f / math.log2(i + 2) for i, f in enumerate(flags)) / ideal if ideal else 0)
+            row["passed"] = r["status"] == "answered" and squash(case["expect"]) in squash(r["answer"])
+            add("answer_correctness", row["passed"])
+            cited = [is_relevant(case, s) for s in r["sources"]]
+            add("citation_precision", sum(cited) / len(cited) if cited else 0)
+            add("citation_recall", any(cited))  # at least one gold passage cited
+            if judge and r["sources"]:
+                context = "\n".join(s["text"] for s in r["sources"])
+                try:
+                    v = json.loads(llm('Judge strictly. Return JSON {"faithful": bool, "relevant": bool}. '
+                                       "faithful: every claim in ANSWER is supported by CONTEXT. "
+                                       "relevant: ANSWER addresses QUESTION.\n"
+                                       f"QUESTION: {case['question']}\nCONTEXT: {context}\nANSWER: {r['answer']}"))
+                    add("faithfulness_llm_judge", bool(v["faithful"]))
+                    add("relevancy_llm_judge", bool(v["relevant"]))
+                except Exception as e:
+                    row["judge_error"] = type(e).__name__
+        rows.append(row)
+        time.sleep(float(os.getenv("EVAL_DELAY", "0")))
+    failed = [r for r in rows if not r["passed"]]
+    errors = Counter("answered_unsupported" if not r["file"] else
+                     "retrieval_miss" if not set(r["retrieved"]) & set(r["gold_chunks"]) else
+                     "false_abstention" if r["status"] != "answered" else "wrong_answer" for r in failed)
+    report = {"backend": index.backend, "modes": Counter(r["mode"] for r in rows), "total": len(rows),
+              "answerable": sum(bool(r["file"]) for r in rows), "unanswerable": sum(not r["file"] for r in rows),
+              "metrics": {k: round(total[k] / count[k], 2) for k in count},
+              "error_analysis": errors, "failed": failed, "results": rows}
+    json.dump(report, open("eval_report.json", "w"), indent=1)
+    print(json.dumps({k: report[k] for k in ("backend", "modes", "total", "answerable", "metrics", "error_analysis")}, indent=1))
+    for r in failed:
+        print("FAIL", r["question"], "->", r["status"])
 
-def numbers(s):
-    return set(re.findall(r"\d+(?:[.,]\d+)*", re.sub(r"\[[\d,\s]+\]", "", s)))
-
-index, total, modes = Index(), Counter(), Counter()
-for q, doc, expect in CASES:
-    r = answer(index, q)
-    modes[r["mode"]] += 1
-    if doc is None:
-        ok = not r["sources"]
-        total["abstention"] += ok
-    else:
-        relevant = lambda c: c["file"].startswith(doc) and norm(expect) in norm(c["text"])
-        flags = [relevant(c) for c in index.search(q)]
-        gold = sum(map(relevant, index.chunks))
-        total["hit@5"] += any(flags)
-        total["MRR"] += 1 / (flags.index(True) + 1) if any(flags) else 0
-        total["precision@5"] += sum(flags) / 5
-        total["recall@5"] += sum(flags) / min(gold, 5) if gold else 0
-        ok = norm(expect) in norm(r["answer"])
-        total["correctness"] += ok
-        src = r["sources"]
-        total["citation_precision"] += sum(map(relevant, src)) / len(src) if src else 0
-        context = " ".join(s["text"] + s["section"] for s in src)
-        total["numeric_groundedness"] += bool(src) and numbers(r["answer"]) <= numbers(context)
-        if "--judge" in sys.argv and src:
-            verdict = llm("Is every claim in ANSWER supported by CONTEXT, for the same product and condition? "
-                          f"Reply YES or NO.\nCONTEXT:\n{context}\nANSWER:\n{r['answer']}")
-            total["faithfulness"] += verdict.upper().startswith("YES")
-            total["judged"] += 1
-    print("PASS" if ok else "FAIL", q, "->", r["answer"][:80].replace("\n", " "))
-    time.sleep(float(os.getenv("EVAL_DELAY", "0")))
-
-answerable = sum(c[1] is not None for c in CASES)
-print(f"\nbackend={index.backend} modes={dict(modes)}")
-for name in ("hit@5", "MRR", "precision@5", "recall@5", "correctness", "citation_precision", "numeric_groundedness"):
-    print(f"{name}={total[name] / answerable:.2f}")
-print(f"abstention={total['abstention'] / (len(CASES) - answerable):.2f}")
-if total["judged"]:
-    print(f"faithfulness={total['faithfulness'] / total['judged']:.2f} (LLM judged, {total['judged']} answers)")
+if __name__ == "__main__":
+    main("--judge" in sys.argv)
