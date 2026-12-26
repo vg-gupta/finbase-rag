@@ -1,0 +1,7 @@
+streamlit
+pypdf
+rank-bm25
+scikit-learn
+numpy
+fastembed
+faiss-cpu
